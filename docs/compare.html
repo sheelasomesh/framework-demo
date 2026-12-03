@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mastra vs Google ADK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a comparison for the dev team, read on a shared screen during the demo
+   IDEA a split code review: the same step, Mastra on the left, Google ADK on the right
+   PICTURE the split code viewer itself, with a step rail across the top
+   COLOUR steel panel #d5dbe0, black, white, alarm red #e8251a for the active step and the verdict; night #16191c
+   TYPE Inter Tight 600 + Inter, JetBrains Mono for code
+   LAYOUT laptop: title + verdict over the full-width split viewer; phone: title, rail, panes stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#0d0f11,#eef1f3);--steel:light-dark(#d5dbe0,#22272b);--line:light-dark(#b9c1c8,#363d43);--muted:light-dark(#4a535b,#a9b2ba);--red:#e8251a;--code:#111417;--codeink:#e6e9ec}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);text-wrap:balance;max-width:20ch}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:14px;text-wrap:balance}
+p{margin:0 0 12px;max-width:70ch}
+code{font:14px/1.4 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--steel);padding-bottom:0}
+.head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;align-items:end;margin-bottom:28px}
+.lede{font-size:17px;margin:14px 0 0}
+.verdict{border-left:4px solid var(--red);padding:4px 0 4px 16px}
+.verdict b{display:block;font:600 18px/1.3 "Inter Tight",Inter,sans-serif;margin-bottom:4px}
+.verdict p{margin:0;color:var(--muted);font-size:15px}
+.rail{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
+.rail button{flex:none;min-height:44px;padding:10px 16px;border:0;border-radius:8px 8px 0 0;background:transparent;color:var(--ink);font:600 15px/1 Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.rail button:hover{background:color-mix(in srgb,var(--code) 12%,transparent)}
+.rail button:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+.rail button[aria-selected=true]{background:var(--code);color:#fff;box-shadow:inset 0 3px 0 var(--red)}
+.viewer{background:var(--code);color:var(--codeink)}
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 40px;padding:20px 0 18px;border-bottom:1px solid #2b3137}
+.about p{margin:0;font-size:15px;color:#c9d0d6}
+.about b{color:#fff}
+.cmd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.cmd code{background:#22282d;border-radius:6px;padding:4px 8px;color:#fff;white-space:nowrap}
+.panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1px;background:#2b3137}
+.pane{background:var(--code);display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #2b3137}
+.tag{font:600 14px/1 "Inter Tight",Inter,sans-serif;padding:6px 10px;border-radius:6px;background:#fff;color:#0d0f11}
+.tag.lg{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px #fff}
+.file{font:13px/1 "JetBrains Mono",monospace;color:#9aa4ad;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.n{margin-left:auto;font-size:13px;color:#9aa4ad;white-space:nowrap}
+.copy{min-height:36px;padding:0 12px;border:1px solid #3a4148;border-radius:6px;background:transparent;color:#fff;font:600 13px Inter,sans-serif;cursor:pointer}
+.copy:hover{border-color:#fff}.copy:focus-visible{outline:2px solid var(--red)}
+pre{margin:0;padding:14px 16px 20px;overflow:auto;max-height:620px;font:13.5px/1.55 "JetBrains Mono",ui-monospace,monospace;tab-size:2;flex:1}
+.c{color:#8a96a1;font-style:italic}.s{color:#9fd99a}.k{color:#ff9e8f}.f{color:#8cc8ff}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font:600 14px/1.3 "Inter Tight",Inter,sans-serif;color:var(--muted);border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:600;white-space:nowrap}
+td.win{font-weight:600;white-space:nowrap}
+td.win.m{color:light-dark(#0d0f11,#fff)}
+td.win .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--red);vertical-align:1px}
+td.win.same{color:var(--muted);font-weight:400}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 56px}
+.pick{background:var(--steel);border-radius:10px;padding:22px 24px}
+.pick h3{font-size:22px;margin-bottom:10px}
+.pick ul,.run ol{margin:0;padding-left:20px}
+.pick li,.run li{margin-bottom:8px}
+.run pre{background:var(--code);color:var(--codeink);border-radius:10px;max-height:none;margin:0 0 14px}
+.note{font-size:14px;color:var(--muted)}
+footer{border-top:1px solid var(--line)}
+@media(max-width:900px){.head,.about,.two{grid-template-columns:minmax(0,1fr)}.panes{grid-template-columns:minmax(0,1fr)}pre{max-height:460px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;white-space:normal;text-align:right}.stack td::before{content:attr(data-l);font-weight:600;color:var(--muted);text-align:left;flex:none;max-width:40%}.stack td:first-child{font-size:15px}.stack td:first-child::before{content:none}.rail button{padding:10px 12px}}
+@media(prefers-reduced-motion:no-preference){.panes{transition:opacity .18s}.panes.swap{opacity:.35}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band top">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>Both build our milk assistant. Mastra fits our stack, ADK fits Google's.</h1>
+        <p class="lede">The Milk Order Assistant from the simple agent POC, built twice in TypeScript, with Mastra and with Google's Agent Development Kit (ADK 2.5): same 6 shops, same business code, same instructions, same Sarvam-105B model. Only the framework code differs. Pick a step to see both versions side by side.</p>
+      </div>
+      <div class="verdict">
+        <b>For Surabhi: stay on Mastra.</b>
+        <p>Both did all 7 steps, and both have a web UI. ADK speaks only Gemini, so Sarvam needed a 120-line adapter that Mastra did in 6 lines; ADK's graph workflow is still experimental, and it deploys best to Google Cloud. Mastra runs any model on any host, and Surabhi already runs on it. ADK wins with Gemini, Google Cloud, and teams in Python, Java or Go.</p>
+      </div>
+    </div>
+    <div class="rail" role="tablist" aria-label="Demo steps" id="rail"></div>
+  </div>
+</section>
+
+<section class="viewer band" style="padding-top:0">
+  <div class="wrap">
+    <div class="about" id="about" aria-live="polite"></div>
+    <div class="panes" id="panes">
+      <div class="pane"><div class="bar"><span class="tag">Mastra</span><span class="file" id="mf"></span><span class="n" id="mn"></span><button class="copy" type="button" data-side="m">Copy</button></div><pre><code id="mc"></code></pre></div>
+      <div class="pane"><div class="bar"><span class="tag lg">Google ADK</span><span class="file" id="gf"></span><span class="n" id="gn"></span><button class="copy" type="button" data-side="g">Copy</button></div><pre><code id="gc"></code></pre></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Feature by feature, they are close; the model and the host decide</h2>
+    <p class="note">The first 9 rows are in the demo and were run, plus both web UIs. The rest come from each framework's own packages (Mastra 1.87, ADK 2.5).</p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Feature</th><th>Mastra</th><th>Google ADK</th><th>Better for us</th></tr></thead>
+        <tbody id="feat"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap two">
+    <div class="pick">
+      <h3>Pick Mastra when</h3>
+      <ul>
+        <li>The model is not Gemini: Sarvam, Groq, OpenAI and Claude all work with no adapter, with backup models.</li>
+        <li>The server runs outside Google Cloud, like Surabhi on Railway: <code>mastra build</code> gives a plain Node server.</li>
+        <li>The backend is TypeScript and already on Mastra (Surabhi: about 100 tools, 581 tests).</li>
+        <li>You want Sarvam voice in the same stack, and evals and traces in the local Studio.</li>
+      </ul>
+    </div>
+    <div class="pick">
+      <h3>Pick Google ADK when</h3>
+      <ul>
+        <li>Gemini is the main model: it is native, including Gemini Live voice and video.</li>
+        <li>You deploy on Google Cloud: <code>adk deploy</code> to Cloud Run or Vertex AI Agent Engine.</li>
+        <li>Teams work in Python, Java or Go as well: ADK has the same ideas in all four languages.</li>
+        <li>Agents must talk to agents in other services: A2A is built in.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band run" style="padding-top:0">
+  <div class="wrap two">
+    <div>
+      <h2>Run it</h2>
+      <pre><code>cd D:\chatbot\framework-demo
+npm install
+npm test            # 19 tests, no API key (pretend model)
+copy .env.example .env   # add SARVAM_API_KEY
+npm run all         # every step of both, with Sarvam-105B
+npm run m1          # one step: m1..m7 = Mastra, g1..g7 = Google ADK
+npm run m1 -- "Balaji Stores ka order?"
+npm run compare     # same questions to both: time, tokens
+npm run studio      # Mastra Studio, http://localhost:4111
+npm run adk-web     # ADK Web, http://localhost:8000</code></pre>
+      <p class="note">No internet? <code>npm run offline</code> runs every step with a pretend model that follows keyword rules. It shows the plumbing, not AI quality.</p>
+    </div>
+    <div>
+      <h2>Demo order, about 25 minutes</h2>
+      <ol>
+        <li>Open <code>src/shared/shop.ts</code>: the business code is plain TypeScript, and the AI only picks which function to call.</li>
+        <li>Model tab above: 6 lines in Mastra, an adapter in ADK, because Sarvam is not Gemini.</li>
+        <li>Tools and Agent tabs, then run <code>m1</code> and <code>g1</code>.</li>
+        <li>Memory <code>m2</code>/<code>g2</code>, Confirm <code>m5</code>/<code>g5</code> (answer n once, then y), Workflow <code>m6</code>/<code>g6</code>, Team <code>m7</code>/<code>g7</code>.</li>
+        <li><code>npm run compare</code>: the same three questions through both, with time and tokens.</li>
+        <li><code>npm run studio</code> and <code>npm run adk-web</code>: ask each full agent to add curd and approve the change.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap"><p class="note">Dummy data only: 6 shops, today's orders, dues and a price list. Code in D:\chatbot\framework-demo. Model settings in .env; any OpenAI-compatible model works with no code change.</p></div></footer>
+
+<script type="text/plain" id="m-model">
+// Mastra: the AI model. Sarvam's API is OpenAI-compatible, so the standard AI SDK adapter works.
+// (For Groq, OpenAI, Gemini or Claude, Mastra also takes a plain string such as 'groq/openai/gpt-oss-120b'.)
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { llmConfig } from '../shared/llm.ts';
+
+export function model() {
+  const c = llmConfig();
+  return createOpenAICompatible({ name: c.name, baseURL: c.baseURL, apiKey: c.apiKey, headers: c.headers }).chatModel(c.model);
+}
+</script>
+<script type="text/plain" id="g-model">
+// Google ADK: the AI model.
+// ADK speaks Gemini natively: model: 'gemini-3.5-flash' is enough (key in GOOGLE_GENAI_API_KEY or GEMINI_API_KEY).
+// Sarvam is not Gemini and ADK has no OpenAI-compatible model, so this small adapter turns ADK's Gemini-style
+// request into an OpenAI-style one and back. (Mastra needed no adapter: it uses the standard AI SDK one.)
+import { BaseLlm, type BaseLlmConnection, type LlmRequest, type LlmResponse } from '@google/adk';
+import type { Content, FunctionDeclaration, GenerateContentResponseUsageMetadata, Part } from '@google/genai';
+import { llmConfig } from '../shared/llm.ts';
+
+/** Set ADK_GEMINI_MODEL (e.g. gemini-3.5-flash) to use Gemini directly; otherwise Sarvam / LLM_BASE_URL. */
+export function model(): BaseLlm | string {
+  return process.env.ADK_GEMINI_MODEL || new OpenAICompatibleLlm();
+}
+
+type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
+type Message = { role: 'system' | 'user' | 'assistant' | 'tool'; content: string | null; tool_calls?: ToolCall[]; tool_call_id?: string };
+
+/** Gemini schemas use upper-case types ('OBJECT'); JSON Schema wants lower case ('object'). */
+function jsonSchema(s: unknown): any {
+  if (Array.isArray(s)) return s.map(jsonSchema);
+  if (!s || typeof s !== 'object') return s;
+  return Object.fromEntries(Object.entries(s).map(([k, v]) => [k, k === 'type' && typeof v === 'string' ? v.toLowerCase() : jsonSchema(v)]));
+}
+
+const partsText = (x: unknown): string =>
+  typeof x === 'string' ? x
+    : Array.isArray(x) ? x.map(partsText).join('\n')
+    : x && typeof x === 'object' ? ('parts' in x ? partsText((x as Content).parts) : ((x as Part).text ?? '')) : '';
+
+const parseArgs = (s: string) => { try { return JSON.parse(s || '{}'); } catch { return {}; } };
+
+/** ADK request (Gemini format) → OpenAI chat messages and tools. */
+function toOpenAi(req: LlmRequest) {
+  const messages: Message[] = [];
+  const schema = req.config?.responseJsonSchema ?? req.config?.responseSchema;
+  const system = [partsText(req.config?.systemInstruction),
+    schema ? `Reply with JSON only, no code fences, matching this JSON schema:\n${JSON.stringify(jsonSchema(schema))}` : '']
+    .filter(Boolean).join('\n\n');
+  if (system) messages.push({ role: 'system', content: system });
+
+  const waiting: Record<string, string[]> = {}; // call ids still waiting for their result, by tool name
+  let n = 0;
+  for (const c of req.contents) {
+    const parts = c.parts ?? [];
+    const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join('');
+    if (c.role === 'model') {
+      const calls: ToolCall[] = parts.flatMap(p => (p.functionCall ? [p.functionCall] : [])).map(f => {
+        const id = f.id ?? `call_${n++}`; // ADK removes its own ids before calling a model
+        (waiting[f.name!] ??= []).push(id);
+        return { id, type: 'function', function: { name: f.name!, arguments: JSON.stringify(f.args ?? {}) } };
+      });
+      if (text || calls.length) messages.push({ role: 'assistant', content: text || null, ...(calls.length ? { tool_calls: calls } : {}) });
+    } else {
+      for (const r of parts.flatMap(p => (p.functionResponse ? [p.functionResponse] : []))) {
+        const queue = waiting[r.name!] ?? [];
+        const id = r.id && queue.includes(r.id) ? r.id : (queue[0] ?? `call_${n++}`);
+        waiting[r.name!] = queue.filter(x => x !== id);
+        messages.push({ role: 'tool', tool_call_id: id, content: JSON.stringify(r.response ?? {}) });
+      }
+      if (text) messages.push({ role: 'user', content: text });
+    }
+  }
+  const tools = (req.config?.tools ?? []).flatMap(t => ('functionDeclarations' in t ? (t.functionDeclarations ?? []) : []))
+    .map((d: FunctionDeclaration) => ({
+      type: 'function',
+      function: { name: d.name, description: d.description ?? '', parameters: d.parametersJsonSchema ?? jsonSchema(d.parameters) ?? { type: 'object', properties: {} } },
+    }));
+  return { messages, tools, wantsJson: !!schema };
+}
+
+/** OpenAI reply → ADK response (Gemini format). */
+function toAdk(text: string, calls: ToolCall[], usage: any, wantsJson: boolean): LlmResponse {
+  let clean = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim(); // some models write their thinking in the reply
+  if (wantsJson) clean = clean.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const parts: Part[] = [
+    ...(clean ? [{ text: clean }] : []),
+    ...calls.map(t => ({ functionCall: { id: t.id, name: t.function.name, args: parseArgs(t.function.arguments) } })),
+  ];
+  const usageMetadata: GenerateContentResponseUsageMetadata | undefined = usage
+    ? { promptTokenCount: usage.prompt_tokens, candidatesTokenCount: usage.completion_tokens, totalTokenCount: usage.total_tokens }
+    : undefined;
+  return { content: { role: 'model', parts }, usageMetadata, turnComplete: true };
+}
+
+export class OpenAICompatibleLlm extends BaseLlm {
+  constructor() {
+    super({ model: process.env.LLM_MODEL ?? 'sarvam-105b' });
+  }
+
+  async *generateContentAsync(req: LlmRequest, stream = false, abortSignal?: AbortSignal): AsyncGenerator<LlmResponse, void> {
+    this.maybeAppendUserContent(req);
+    const c = llmConfig();
+    const { messages, tools, wantsJson } = toOpenAi(req);
+    const res = await fetch(`${c.baseURL}/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${c.apiKey}`, ...c.headers },
+      body: JSON.stringify({ model: c.model, messages, ...(tools.length ? { tools } : {}), stream, ...(stream ? { stream_options: { include_usage: true } } : {}) }),
+      signal: abortSignal,
+    });
+    if (!res.ok) throw new Error(`Model error ${res.status}: ${(await res.text()).slice(0, 300)}`);
+
+    if (!stream) {
+      const j: any = await res.json();
+      const m = j.choices?.[0]?.message ?? {};
+      yield toAdk(m.content ?? '', m.tool_calls ?? [], j.usage, wantsJson);
+      return;
+    }
+    // Streaming: pass each piece of text on at once (partial), then one complete response at the end.
+    let text = '', usage: unknown, buffer = '';
+    const calls: ToolCall[] = [];
+    const decoder = new TextDecoder();
+    for await (const bytes of res.body as unknown as AsyncIterable<Uint8Array>) {
+      buffer += decoder.decode(bytes, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        if (!line.startsWith('data:') || line.includes('[DONE]')) continue;
+        const chunk = JSON.parse(line.slice(5));
+        usage = chunk.usage ?? usage;
+        const delta = chunk.choices?.[0]?.delta ?? {};
+        if (delta.content) {
+          text += delta.content;
+          yield { content: { role: 'model', parts: [{ text: delta.content }] }, partial: true };
+        }
+        for (const t of delta.tool_calls ?? []) {
+          const i = t.index ?? calls.length;
+          calls[i] ??= { id: t.id ?? `call_${i}`, type: 'function', function: { name: '', arguments: '' } };
+          if (t.function?.name) calls[i].function.name += t.function.name;
+          if (t.function?.arguments) calls[i].function.arguments += t.function.arguments;
+        }
+      }
+    }
+    yield toAdk(text, calls.filter(Boolean), usage, wantsJson);
+  }
+
+  async connect(): Promise<BaseLlmConnection> {
+    throw new Error('Live (voice) mode needs a Gemini model in ADK.');
+  }
+}
+</script>
+<script type="text/plain" id="m-tools">
+// Mastra: tools. Each tool = id + description (the AI reads it) + input schema (zod) + execute (our code).
+import { createTool } from '@mastra/core/tools';
+import { z } from 'zod';
+import { changeOrder, customersWithoutOrder, getDue, getOrder } from '../shared/shop.ts';
+
+const customerInput = z.object({ customer: z.string().describe('Customer name or code, as the user wrote it') });
+
+export const getOrderTool = createTool({
+  id: 'get_order',
+  description: "A customer's order for today: products, quantities and value.",
+  inputSchema: customerInput,
+  execute: async ({ customer }) => getOrder(customer),
+});
+
+export const getDueTool = createTool({
+  id: 'get_due',
+  description: 'How much money a customer owes (in rupees).',
+  inputSchema: customerInput,
+  execute: async ({ customer }) => getDue(customer),
+});
+
+export const noOrderTool = createTool({
+  id: 'customers_without_order',
+  description: 'Customers who have NOT placed an order today.',
+  inputSchema: z.object({}),
+  execute: async () => customersWithoutOrder(),
+});
+
+// A tool that CHANGES data. requireApproval: Mastra pauses the agent before running it, until the user approves.
+export const changeOrderTool = createTool({
+  id: 'change_order',
+  description: "Set the quantity of one product in a customer's order for today. Quantity 0 removes the product.",
+  inputSchema: customerInput.extend({
+    product: z.string().describe('Product name, e.g. "curd" or "toned milk"'),
+    quantity: z.number().int().min(0).max(500).describe('The NEW total quantity in packets'),
+  }),
+  requireApproval: true,
+  execute: async ({ customer, product, quantity }) => changeOrder(customer, product, quantity),
+});
+</script>
+<script type="text/plain" id="g-tools">
+// Google ADK: tools. Each tool = name + description (the AI reads it) + parameters (zod) + execute (our code).
+import { FunctionTool } from '@google/adk';
+import { z } from 'zod';
+import { changeOrder, customersWithoutOrder, getDue, getOrder } from '../shared/shop.ts';
+
+const customerInput = z.object({ customer: z.string().describe('Customer name or code, as the user wrote it') });
+
+export const getOrderTool = new FunctionTool({
+  name: 'get_order',
+  description: "A customer's order for today: products, quantities and value.",
+  parameters: customerInput,
+  execute: ({ customer }) => getOrder(customer),
+});
+
+export const getDueTool = new FunctionTool({
+  name: 'get_due',
+  description: 'How much money a customer owes (in rupees).',
+  parameters: customerInput,
+  execute: ({ customer }) => getDue(customer),
+});
+
+export const noOrderTool = new FunctionTool({
+  name: 'customers_without_order',
+  description: 'Customers who have NOT placed an order today.',
+  parameters: z.object({}),
+  execute: () => customersWithoutOrder(),
+});
+
+// A tool that CHANGES data. requireConfirmation: ADK pauses before running it and asks the app for a yes/no.
+export const changeOrderTool = new FunctionTool({
+  name: 'change_order',
+  description: "Set the quantity of one product in a customer's order for today. Quantity 0 removes the product.",
+  parameters: customerInput.extend({
+    product: z.string().describe('Product name, e.g. "curd" or "toned milk"'),
+    quantity: z.number().int().min(0).max(500).describe('The NEW total quantity in packets'),
+  }),
+  requireConfirmation: true,
+  execute: ({ customer, product, quantity }) => changeOrder(customer, product, quantity),
+});
+</script>
+<script type="text/plain" id="m-agent">
+// Mastra step 1: create an agent = name + instructions + model + tools.
+import { Agent } from '@mastra/core/agent';
+import { INSTRUCTIONS } from '../shared/prompt.ts';
+import type { Answer } from '../shared/show.ts';
+import { model } from './model.ts';
+import { getDueTool, getOrderTool, noOrderTool } from './tools.ts';
+
+export const milkAgent = new Agent({
+  id: 'milk-agent',
+  name: 'Milk Order Assistant',
+  instructions: INSTRUCTIONS,
+  model,
+  tools: { get_order: getOrderTool, get_due: getDueTool, customers_without_order: noOrderTool },
+});
+
+/** Ask one question. maxSteps 5 = at most 5 rounds of "AI picks a tool → tool runs → AI reads the result". */
+export async function ask(question: string): Promise<Answer> {
+  const start = Date.now();
+  const res = await milkAgent.generate(question, { maxSteps: 5 });
+  return {
+    text: res.text,
+    tools: (res.toolCalls ?? []).map((t: any) => t.payload?.toolName),
+    ms: Date.now() - start,
+    tokensIn: res.totalUsage?.inputTokens ?? 0,
+    tokensOut: res.totalUsage?.outputTokens ?? 0,
+  };
+}
+</script>
+<script type="text/plain" id="g-agent">
+// Google ADK step 1: create an agent = name + instruction + model + tools. A Runner runs it inside a session.
+import { InMemoryRunner, LlmAgent, getFunctionCalls, isFinalResponse, type Event, type Runner, type RunConfig } from '@google/adk';
+import type { Content } from '@google/genai';
+import { INSTRUCTIONS } from '../shared/prompt.ts';
+import type { Answer } from '../shared/show.ts';
+import { model } from './model.ts';
+import { getDueTool, getOrderTool, noOrderTool } from './tools.ts';
+
+export const milkAgent = new LlmAgent({
+  name: 'milk_agent',
+  description: 'Milk Order Assistant',
+  model: model(),
+  instruction: INSTRUCTIONS,
+  tools: [getOrderTool, getDueTool, noOrderTool],
+});
+
+const runner = new InMemoryRunner({ agent: milkAgent, appName: 'milk' });
+
+/** Ask one question in a new session (a new chat). */
+export async function ask(question: string): Promise<Answer> {
+  const session = await runner.sessionService.createSession({ appName: 'milk', userId: 'officer-1' });
+  return (await turn(runner, session.id, question)).answer;
+}
+
+/**
+ * One turn of a chat: send a message, collect ADK's events (model replies, tool calls, tool results).
+ * Returns the answer, plus the events so a step can look for a pause (confirmation request).
+ */
+export async function turn(runner: Runner, sessionId: string, message: string | Content, runConfig?: RunConfig) {
+  const start = Date.now();
+  const newMessage: Content = typeof message === 'string' ? { role: 'user', parts: [{ text: message }] } : message;
+  const events: Event[] = [];
+  for await (const e of runner.runAsync({ userId: 'officer-1', sessionId, newMessage, runConfig })) if (!e.partial) events.push(e);
+  const calls = events.flatMap(e => getFunctionCalls(e));
+  const answer: Answer = {
+    text: events.filter(e => isFinalResponse(e)).flatMap(e => e.content?.parts ?? []).map(p => p.text ?? '').join('').trim(),
+    tools: calls.map(c => c.name ?? '').filter(n => n !== 'adk_request_confirmation'),
+    ms: Date.now() - start,
+    tokensIn: events.reduce((s, e) => s + (e.usageMetadata?.promptTokenCount ?? 0), 0),
+    tokensOut: events.reduce((s, e) => s + (e.usageMetadata?.candidatesTokenCount ?? 0), 0),
+  };
+  return { answer, events, calls };
+}
+</script>
+<script type="text/plain" id="m-memory">
+// npm run m2  ·  Memory: the agent remembers the chat, so "how much does he owe?" knows who "he" is.
+import { Agent } from '@mastra/core/agent';
+import { LibSQLStore } from '@mastra/libsql';
+import { Memory } from '@mastra/memory';
+import { INSTRUCTIONS } from '../shared/prompt.ts';
+import { show, title } from '../shared/show.ts';
+import { model } from './model.ts';
+import { getDueTool, getOrderTool, noOrderTool } from './tools.ts';
+
+// Mastra keeps the chat in a database (SQLite file here; Postgres, LibSQL/Turso, MongoDB… in production).
+const memory = new Memory({
+  storage: new LibSQLStore({ id: 'demo-memory', url: 'file:./mastra-memory.db' }),
+  options: { lastMessages: 10 }, // send the last 10 messages of this chat to the model
+});
+
+const agent = new Agent({
+  id: 'milk-agent-memory',
+  name: 'Milk Order Assistant (memory)',
+  instructions: INSTRUCTIONS,
+  model,
+  tools: { get_order: getOrderTool, get_due: getDueTool, customers_without_order: noOrderTool },
+  memory, // the only new line compared with step 1
+});
+
+title('Mastra 2 · Memory');
+// thread = one chat; resource = the user. A new thread id starts a fresh chat.
+const chat = { thread: `demo-${Date.now()}`, resource: 'sales-officer-1' };
+for (const q of ['Ganesh Dairy ka order batao', 'and how much does he owe?']) {
+  const start = Date.now();
+  const res = await agent.generate(q, { memory: chat, maxSteps: 5 });
+  show(q, {
+    text: res.text,
+    tools: (res.toolCalls ?? []).map((t: any) => t.payload?.toolName),
+    ms: Date.now() - start,
+    tokensIn: res.totalUsage?.inputTokens ?? 0,
+    tokensOut: res.totalUsage?.outputTokens ?? 0,
+  });
+}
+</script>
+<script type="text/plain" id="g-memory">
+// npm run g2  ·  Memory: the agent remembers the chat, so "how much does he owe?" knows who "he" is.
+import { InMemorySessionService, Runner } from '@google/adk';
+import { show, title } from '../shared/show.ts';
+import { milkAgent, turn } from './agent.ts';
+
+// In ADK a chat is a SESSION: every message, tool call and result is saved as an event in it.
+// InMemorySessionService keeps sessions in RAM; DatabaseSessionService (SQLite, Postgres, MySQL) or
+// VertexAiSessionService keep them across restarts. The agent itself does not change at all.
+const sessionService = new InMemorySessionService();
+const runner = new Runner({ appName: 'milk', agent: milkAgent, sessionService });
+
+title('Google ADK 2 · Memory');
+const session = await sessionService.createSession({ appName: 'milk', userId: 'officer-1' });
+for (const q of ['Ganesh Dairy ka order batao', 'and how much does he owe?']) {
+  show(q, (await turn(runner, session.id, q)).answer); // same session id = same chat
+}
+</script>
+<script type="text/plain" id="m-stream">
+// npm run m3  ·  Streaming: the answer appears word by word (what a chat screen shows while the AI is writing).
+import { questions, title } from '../shared/show.ts';
+import { milkAgent } from './agent.ts';
+
+title('Mastra 3 · Streaming');
+for (const q of questions(['Balaji Stores ka order aur baki batao'])) {
+  console.log(`You:   ${q}`);
+  const stream = await milkAgent.stream(q, { maxSteps: 5 });
+  // fullStream also gives tool calls and results as they happen
+  for await (const chunk of stream.fullStream) {
+    if (chunk.type === 'tool-call') console.log(`       [calling ${chunk.payload.toolName}]`);
+    if (chunk.type === 'text-delta') process.stdout.write(chunk.payload.text);
+  }
+  console.log('\n');
+}
+</script>
+<script type="text/plain" id="g-stream">
+// npm run g3  ·  Streaming: the answer appears word by word (what a chat screen shows while the AI is writing).
+import { InMemoryRunner, StreamingMode, getFunctionCalls } from '@google/adk';
+import { questions, title } from '../shared/show.ts';
+import { milkAgent } from './agent.ts';
+
+const runner = new InMemoryRunner({ agent: milkAgent, appName: 'milk' });
+
+title('Google ADK 3 · Streaming');
+for (const q of questions(['Balaji Stores ka order aur baki batao'])) {
+  console.log(`You:   ${q}`);
+  const session = await runner.sessionService.createSession({ appName: 'milk', userId: 'officer-1' });
+  const events = runner.runAsync({
+    userId: 'officer-1',
+    sessionId: session.id,
+    newMessage: { role: 'user', parts: [{ text: q }] },
+    runConfig: { streamingMode: StreamingMode.SSE }, // partial events while the model writes
+  });
+  for await (const e of events) {
+    if (e.partial) for (const p of e.content?.parts ?? []) process.stdout.write(p.text ?? '');
+    else for (const call of getFunctionCalls(e)) console.log(`       [calling ${call.name}]`);
+  }
+  console.log('\n');
+}
+</script>
+<script type="text/plain" id="m-structured">
+// npm run m4  ·  Structured output: the AI returns a typed object (checked by zod), not free text.
+// Use it to turn a WhatsApp-style message into data that our code can check and save.
+import { Agent } from '@mastra/core/agent';
+import { z } from 'zod';
+import { ORDER_DRAFT_PROMPT } from '../shared/prompt.ts';
+import { questions, title } from '../shared/show.ts';
+import { findCustomer, findProduct } from '../shared/shop.ts';
+import { model } from './model.ts';
+
+const OrderDraft = z.object({
+  customer: z.string(),
+  items: z.array(z.object({ product: z.string(), qty: z.number().int().positive() })),
+  deliveryDay: z.enum(['today', 'tomorrow']),
+});
+
+const extractor = new Agent({ id: 'order-extractor', name: 'Order extractor', instructions: ORDER_DRAFT_PROMPT, model });
+
+title('Mastra 4 · Structured output');
+for (const q of questions(['Ganesh Dairy ko kal 20 toned milk aur 10 dahi bhejo'])) {
+  const res = await extractor.generate(q, {
+    // 'auto': the model's own JSON mode if it has one, otherwise Mastra adds the schema to the prompt
+    structuredOutput: { schema: OrderDraft, jsonPromptInjection: 'auto' },
+  });
+  const draft = res.object; // typed: { customer: string; items: {...}[]; deliveryDay: 'today' | 'tomorrow' }
+  console.log(`You:   ${q}`);
+  console.log('Draft:', JSON.stringify(draft));
+  // The AI only reads the message. Our code checks the names against real data:
+  console.log(`Check: customer → ${findCustomer(draft.customer).map(c => c.name).join(' / ') || 'NOT FOUND'};`,
+    draft.items.map(i => `${i.product} → ${findProduct(i.product).map(p => p.name).join(' / ') || 'NOT FOUND'}`).join('; '), '\n');
+}
+</script>
+<script type="text/plain" id="g-structured">
+// npm run g4  ·  Structured output: the AI returns a typed object (checked by zod), not free text.
+// Use it to turn a WhatsApp-style message into data that our code can check and save.
+import { InMemoryRunner, LlmAgent } from '@google/adk';
+import { z } from 'zod';
+import { ORDER_DRAFT_PROMPT } from '../shared/prompt.ts';
+import { questions, title } from '../shared/show.ts';
+import { findCustomer, findProduct } from '../shared/shop.ts';
+import { turn } from './agent.ts';
+import { model } from './model.ts';
+
+const OrderDraft = z.object({
+  customer: z.string(),
+  items: z.array(z.object({ product: z.string(), qty: z.number().int().positive() })),
+  deliveryDay: z.enum(['today', 'tomorrow']),
+});
+
+const extractor = new LlmAgent({
+  name: 'order_extractor',
+  model: model(),
+  instruction: ORDER_DRAFT_PROMPT,
+  outputSchema: OrderDraft, // the reply must match this schema
+  outputKey: 'draft', // ADK also saves the reply in the session state under this key
+});
+const runner = new InMemoryRunner({ agent: extractor, appName: 'milk' });
+
+title('Google ADK 4 · Structured output');
+for (const q of questions(['Ganesh Dairy ko kal 20 toned milk aur 10 dahi bhejo'])) {
+  const session = await runner.sessionService.createSession({ appName: 'milk', userId: 'officer-1' });
+  await turn(runner, session.id, q);
+  const saved = (await runner.sessionService.getSession({ appName: 'milk', userId: 'officer-1', sessionId: session.id }))?.state.draft;
+  const draft = OrderDraft.parse(typeof saved === 'string' ? JSON.parse(saved) : saved); // typed by zod
+  console.log(`You:   ${q}`);
+  console.log('Draft:', JSON.stringify(draft));
+  // The AI only reads the message. Our code checks the names against real data:
+  console.log(`Check: customer → ${findCustomer(draft.customer).map(c => c.name).join(' / ') || 'NOT FOUND'};`,
+    draft.items.map(i => `${i.product} → ${findProduct(i.product).map(p => p.name).join(' / ') || 'NOT FOUND'}`).join('; '), '\n');
+}
+</script>
+<script type="text/plain" id="m-confirm">
+// npm run m5  ·  Human in the loop: the agent prepares a change, then STOPS until the user taps Confirm.
+//   npm run m5 -- --yes    /    npm run m5 -- --no    answer the question for you
+import { Agent } from '@mastra/core/agent';
+import { Mastra } from '@mastra/core/mastra';
+import { LibSQLStore } from '@mastra/libsql';
+import { CHANGE_RULES, INSTRUCTIONS } from '../shared/prompt.ts';
+import { confirm, questions, title } from '../shared/show.ts';
+import { previewChange } from '../shared/shop.ts';
+import { model } from './model.ts';
+import { changeOrderTool, getOrderTool } from './tools.ts';
+
+const agent = new Agent({
+  id: 'milk-agent-changes',
+  name: 'Milk Order Assistant (changes)',
+  instructions: `${INSTRUCTIONS}\n${CHANGE_RULES}`,
+  model,
+  tools: { get_order: getOrderTool, change_order: changeOrderTool }, // change_order has requireApproval: true
+});
+
+// The paused run is saved in storage, so the Confirm tap can come later (even after a server restart).
+new Mastra({ agents: { agent }, storage: new LibSQLStore({ id: 'demo-runs', url: 'file:./mastra-memory.db' }) });
+
+title('Mastra 5 · Confirm before saving');
+for (const q of questions(['Ganesh Dairy ke order mein 5 curd add karo'])) {
+  console.log(`You:   ${q}`);
+  const out = await agent.generate(q, { maxSteps: 5 });
+  if (out.finishReason !== 'suspended') {
+    console.log(`Agent: ${out.text}\n`);
+    continue;
+  }
+  // Paused before change_order ran. Show what will change (our code, not the AI), then ask.
+  const { toolCallId, args } = out.suspendPayload as { toolCallId: string; args: { customer: string; product: string; quantity: number } };
+  const p = previewChange(args.customer, args.product, args.quantity);
+  console.log(p.status === 'ok' ? `Card:  ${p.customer} · ${p.product}: ${p.oldQty} → ${p.newQty}` : `Card:  ${JSON.stringify(p)}`);
+  const yes = await confirm('       Confirm?');
+  const res = yes
+    ? await agent.approveToolCallGenerate({ runId: out.runId!, toolCallId })
+    : await agent.declineToolCallGenerate({ runId: out.runId!, toolCallId, reason: 'The user tapped Cancel.' });
+  console.log(`Agent: ${res.text}\n`);
+}
+</script>
+<script type="text/plain" id="g-confirm">
+// npm run g5  ·  Human in the loop: the agent prepares a change, then STOPS until the user taps Confirm.
+//   npm run g5 -- --yes    /    npm run g5 -- --no    answer the question for you
+import { InMemoryRunner, LlmAgent } from '@google/adk';
+import { CHANGE_RULES, INSTRUCTIONS } from '../shared/prompt.ts';
+import { confirm, questions, title } from '../shared/show.ts';
+import { previewChange } from '../shared/shop.ts';
+import { turn } from './agent.ts';
+import { model } from './model.ts';
+import { changeOrderTool, getOrderTool } from './tools.ts';
+
+const agent = new LlmAgent({
+  name: 'milk_agent_changes',
+  model: model(),
+  instruction: `${INSTRUCTIONS}\n${CHANGE_RULES}`,
+  tools: [getOrderTool, changeOrderTool], // change_order has requireConfirmation: true
+});
+// The paused call is kept in the session, so the Confirm tap can come in a later request.
+const runner = new InMemoryRunner({ agent, appName: 'milk' });
+
+title('Google ADK 5 · Confirm before saving');
+for (const q of questions(['Ganesh Dairy ke order mein 5 curd add karo'])) {
+  console.log(`You:   ${q}`);
+  const session = await runner.sessionService.createSession({ appName: 'milk', userId: 'officer-1' });
+  const out = await turn(runner, session.id, q);
+  // ADK asks for a yes/no with a special call, adk_request_confirmation, that holds the original tool call.
+  const ask = out.calls.find(c => c.name === 'adk_request_confirmation');
+  if (!ask) {
+    console.log(`Agent: ${out.answer.text}\n`);
+    continue;
+  }
+  // Paused before change_order ran. Show what will change (our code, not the AI), then ask.
+  const args = (ask.args as any).originalFunctionCall.args as { customer: string; product: string; quantity: number };
+  const p = previewChange(args.customer, args.product, args.quantity);
+  console.log(p.status === 'ok' ? `Card:  ${p.customer} · ${p.product}: ${p.oldQty} → ${p.newQty}` : `Card:  ${JSON.stringify(p)}`);
+  const yes = await confirm('       Confirm?');
+  // The app answers that call; ADK then runs (or skips) change_order and the model writes the reply.
+  const reply = await turn(runner, session.id, {
+    role: 'user',
+    parts: [{ functionResponse: { id: ask.id, name: 'adk_request_confirmation', response: { confirmed: yes } } }],
+  });
+  console.log(`Agent: ${reply.answer.text}\n`);
+}
+</script>
+<script type="text/plain" id="m-workflow">
+// Mastra workflow: fixed steps in a fixed order. Code does the numbers; the AI only writes the message.
+// Use a workflow when you know the steps (a daily report, an approval flow); use an agent when the AI must choose.
+import { Agent } from '@mastra/core/agent';
+import { createStep, createWorkflow } from '@mastra/core/workflows';
+import { z } from 'zod';
+import { customersWithoutOrder, duesSummary } from '../shared/shop.ts';
+import { model } from './model.ts';
+
+const writer = new Agent({
+  id: 'report-writer',
+  name: 'Report writer',
+  instructions: 'Write a short morning message (2 sentences) for a milk sales officer from the numbers given. Use only these numbers.',
+  model,
+});
+
+const Numbers = z.object({
+  noOrder: z.object({ count: z.number(), customers: z.array(z.string()) }),
+  dues: z.object({ totalDueRupees: z.number(), owing: z.array(z.object({ customer: z.string(), dueRupees: z.number() })) }),
+});
+
+// Step 1: code only, no AI.
+const collect = createStep({
+  id: 'collect-numbers',
+  inputSchema: z.object({}),
+  outputSchema: Numbers,
+  execute: async () => ({ noOrder: customersWithoutOrder(), dues: duesSummary() }),
+});
+
+// Step 2: one AI call to write the message.
+const write = createStep({
+  id: 'write-message',
+  inputSchema: Numbers,
+  outputSchema: z.object({ message: z.string() }),
+  execute: async ({ inputData }) => ({ message: (await writer.generate(`Numbers: ${JSON.stringify(inputData)}`)).text }),
+});
+
+export const morningReport = createWorkflow({
+  id: 'morning-report',
+  inputSchema: z.object({}),
+  outputSchema: z.object({ message: z.string() }),
+})
+  .then(collect)
+  .then(write)
+  .commit();
+</script>
+<script type="text/plain" id="g-workflow">
+// Google ADK workflow (ADK 2): a graph of nodes. A node can be a plain function, a tool or an agent.
+// Code does the numbers; the AI only writes the message.
+// Use a workflow when you know the steps (a daily report, an approval flow); use an agent when the AI must choose.
+import { FunctionNode, LlmAgent, Workflow } from '@google/adk';
+import { customersWithoutOrder, duesSummary } from '../shared/shop.ts';
+import { model } from './model.ts';
+
+// Node 1: code only, no AI. What it returns is the next node's input.
+const collectNumbers = new FunctionNode('collect_numbers', () => ({ noOrder: customersWithoutOrder(), dues: duesSummary() }));
+
+// Node 2: one AI call to write the message from those numbers.
+const writeMessage = new LlmAgent({
+  name: 'write_message',
+  model: model(),
+  instruction: 'Write a short morning message (2 sentences) for a milk sales officer from the numbers given. Use only these numbers.',
+});
+
+export const morningReport = new Workflow({
+  name: 'morning_report',
+  edges: [['START', collectNumbers, writeMessage]], // START → collect_numbers → write_message
+});
+</script>
+<script type="text/plain" id="m-team">
+// npm run m7  ·  Agent of agents: a supervisor sends each question to a specialist agent (same as simple-agent-poc/src/team.ts).
+import { Agent } from '@mastra/core/agent';
+import { questions, show, title } from '../shared/show.ts';
+import { model } from './model.ts';
+import { getDueTool, getOrderTool, noOrderTool } from './tools.ts';
+
+const RULES = `Always use a tool to get the data. Never guess a number.
+If a tool says ask_which, say which customers match. If it says not_found, say so.`;
+
+const ordersAgent = new Agent({
+  id: 'orders-agent',
+  name: 'Orders agent',
+  description: "Answers questions about today's orders: what a shop ordered, and which shops have not ordered.",
+  instructions: `You answer only questions about today's milk orders.\n${RULES}`,
+  model,
+  tools: { get_order: getOrderTool, customers_without_order: noOrderTool },
+});
+
+const paymentsAgent = new Agent({
+  id: 'payments-agent',
+  name: 'Payments agent',
+  description: 'Answers questions about money: how much a shop owes (dues, baki, balance).',
+  instructions: `You answer only questions about money a shop owes.\n${RULES}`,
+  model,
+  tools: { get_due: getDueTool },
+});
+
+// Mastra turns each agent in `agents` into a tool the supervisor can call.
+const supervisor = new Agent({
+  id: 'milk-supervisor',
+  name: 'Milk Assistant',
+  instructions: `You are the main assistant for a milk sales officer. You do not have the data yourself.
+Send order questions to the orders agent and money questions to the payments agent.
+If one question asks about both, ask both agents, then combine their answers.
+Pass on the shop name exactly as the user wrote it.
+Reply in the user's language (English, Hindi, Hinglish or Telugu), in one to three short sentences.`,
+  model,
+  agents: { orders: ordersAgent, payments: paymentsAgent },
+});
+
+title('Mastra 7 · Agent of agents');
+for (const q of questions(['Sai Kirana ka baki kitna hai, aur kisne order nahi diya?'])) {
+  const start = Date.now();
+  const res = await supervisor.generate(q, { maxSteps: 5 });
+  show(q, {
+    text: res.text,
+    tools: (res.toolCalls ?? []).map((t: any) => t.payload?.toolName),
+    ms: Date.now() - start,
+    tokensIn: res.totalUsage?.inputTokens ?? 0, // the supervisor's own AI calls only
+    tokensOut: res.totalUsage?.outputTokens ?? 0,
+  });
+}
+</script>
+<script type="text/plain" id="g-team">
+// npm run g7  ·  Agent of agents: a supervisor sends each question to a specialist agent.
+// ADK has two ways: AgentTool (the supervisor calls a specialist like a tool and gets its answer back, used here)
+// or subAgents (the supervisor hands the whole chat over to a specialist).
+import { AgentTool, InMemoryRunner, LlmAgent } from '@google/adk';
+import { questions, show, title } from '../shared/show.ts';
+import { turn } from './agent.ts';
+import { model } from './model.ts';
+import { getDueTool, getOrderTool, noOrderTool } from './tools.ts';
+
+const RULES = `Always use a tool to get the data. Never guess a number.
+If a tool says ask_which, say which customers match. If it says not_found, say so.`;
+
+const ordersAgent = new LlmAgent({
+  name: 'orders_agent',
+  description: "Answers questions about today's orders: what a shop ordered, and which shops have not ordered.",
+  instruction: `You answer only questions about today's milk orders.\n${RULES}`,
+  model: model(),
+  tools: [getOrderTool, noOrderTool],
+});
+
+const paymentsAgent = new LlmAgent({
+  name: 'payments_agent',
+  description: 'Answers questions about money: how much a shop owes (dues, baki, balance).',
+  instruction: `You answer only questions about money a shop owes.\n${RULES}`,
+  model: model(),
+  tools: [getDueTool],
+});
+
+const supervisor = new LlmAgent({
+  name: 'milk_supervisor',
+  instruction: `You are the main assistant for a milk sales officer. You do not have the data yourself.
+Send order questions to the orders agent and money questions to the payments agent.
+If one question asks about both, ask both agents, then combine their answers.
+Pass on the shop name exactly as the user wrote it.
+Reply in the user's language (English, Hindi, Hinglish or Telugu), in one to three short sentences.`,
+  model: model(),
+  tools: [new AgentTool({ agent: ordersAgent }), new AgentTool({ agent: paymentsAgent })],
+});
+const runner = new InMemoryRunner({ agent: supervisor, appName: 'milk' });
+
+title('Google ADK 7 · Agent of agents');
+for (const q of questions(['Sai Kirana ka baki kitna hai, aur kisne order nahi diya?'])) {
+  const session = await runner.sessionService.createSession({ appName: 'milk', userId: 'officer-1' });
+  show(q, (await turn(runner, session.id, q)).answer); // tokens: the supervisor's own AI calls only
+}
+</script>
+
+
+<script>
+{
+const STEPS = [
+  { id: 'model', name: 'Model', file: 'model.ts', what: 'Connect the AI model. Both read the same .env settings and call Sarvam-105B through its OpenAI-style API.', diff: 'The biggest gap. Mastra uses the standard AI SDK adapter: 6 lines. ADK speaks Gemini by name and has no OpenAI-style model, so Sarvam needs this adapter. With Gemini, ADK needs one line too.', run: '' },
+  { id: 'tools', name: 'Tools', file: 'tools.ts', what: 'A tool is our own function plus a description and a zod schema. The AI reads the description and decides which tool to call; the numbers come from the function.', diff: 'Nearly identical. The Confirm rule sits on the tool in both: requireApproval in Mastra, requireConfirmation in ADK.', run: '' },
+  { id: 'agent', name: '1 · Agent', file: 'agent.ts', what: 'Create the agent: instructions, model and the 3 read tools. Ask a question; it calls get_due or get_order and answers from the result.', diff: 'Mastra: agent.generate() returns the answer. ADK: a Runner runs the agent inside a session and gives a stream of events (model replies, tool calls, tool results) that you read.', run: 'm1|g1' },
+  { id: 'memory', name: '2 · Memory', file: '2-memory.ts', what: 'Two questions in one chat: "Ganesh Dairy ka order batao", then "and how much does he owe?". With memory, the agent knows who he is.', diff: 'Mastra: add memory with a database to the agent; chat = thread + user. ADK: memory is the session itself; send both questions with the same sessionId, the agent does not change.', run: 'm2|g2' },
+  { id: 'stream', name: '3 · Streaming', file: '3-stream.ts', what: 'The answer arrives word by word, and each tool call shows the moment it happens: what a chat screen needs.', diff: 'Mastra: agent.stream() and its fullStream chunks. ADK: the same runAsync with streamingMode SSE gives partial events.', run: 'm3|g3' },
+  { id: 'structured', name: '4 · Structured output', file: '4-structured.ts', what: 'Turn "Ganesh Dairy ko kal 20 toned milk aur 10 dahi bhejo" into a typed order draft. The AI reads; our code checks the names against real data.', diff: 'Mastra: structuredOutput on the call, result in res.object. ADK: outputSchema on the agent, and outputKey saves the draft in the session state.', run: 'm4|g4' },
+  { id: 'confirm', name: '5 · Confirm', file: '5-confirm.ts', what: '"Add 5 curd to Ganesh Dairy." The agent reads the order, prepares change_order, then stops. Our code shows 10 → 15; only a yes saves it.', diff: 'Mastra: the run is suspended; call approve or decline with its runId. ADK: it sends an adk_request_confirmation call; the app answers it with { confirmed: true or false } in the same session.', run: 'm5|g5' },
+  { id: 'workflow', name: '6 · Workflow', file: 'workflow.ts', what: 'A morning report in fixed steps: code collects the no-order list and dues, then one AI call writes a 2-line message.', diff: 'Mastra: createWorkflow().then().then() with a typed input and output for every step. ADK: a Workflow graph where a node can be a plain function or an agent; shorter, but marked experimental in ADK 2.5.', run: 'm6|g6' },
+  { id: 'team', name: '7 · Agent of agents', file: '7-team.ts', what: 'A supervisor sends money questions to a payments agent and order questions to an orders agent, then combines the answers.', diff: 'Mastra: agents: { orders, payments }. ADK: new AgentTool({ agent }) for each, or subAgents to hand the whole chat over. Both one line per specialist.', run: 'm7|g7' },
+];
+const FEAT = [
+  ['Create an agent', 'new Agent({ instructions, model, tools }), then generate()', 'new LlmAgent({ instruction, model, tools }), run by a Runner', 'm'],
+  ['Tools', 'createTool + zod schema', 'FunctionTool + zod schema; also Google Search, Maps and Vertex AI Search tools', 0],
+  ['Models', 'Any provider by name or AI SDK adapter; list of backup models', 'Gemini (and Vertex AI) by name; others need your own adapter', 'm'],
+  ['Memory', 'Memory on the agent: threads, last N messages, working memory, semantic recall', 'Sessions and state (RAM, SQLite, Postgres, MySQL, Vertex AI); Memory Bank for long-term facts', 0],
+  ['Streaming', 'textStream, fullStream', 'Partial events (SSE); live audio and video with Gemini Live', 0],
+  ['Structured output', 'structuredOutput, with a prompt fallback for models without JSON mode', 'outputSchema on the agent, saved to state with outputKey', 0],
+  ['Confirm before a change', 'requireApproval; approve or decline by runId; run kept in storage', 'requireConfirmation; the app answers a confirmation call in the session', 0],
+  ['Workflows', 'then, parallel, branch, suspend and resume; typed steps', 'Workflow graph (experimental) plus Sequential, Parallel and Loop agents', 'm'],
+  ['Agent of agents', 'agents: { ... }', 'AgentTool or subAgents; A2A for agents in other services', 0],
+  ['Web UI and HTTP API', 'Mastra Studio and REST API (mastra dev)', 'ADK Web and API server (adk web, adk api_server)', 0],
+  ['Guardrails', 'Processors: PII, prompt injection, moderation, language, token limit', 'Callbacks before and after model and tool calls; plugins', 'm'],
+  ['Tracing and evals', 'Built in, shown in Studio; export to Langfuse or OpenTelemetry', 'OpenTelemetry and Cloud Trace; adk eval with eval sets', 0],
+  ['Deploy', 'mastra build: a Node server for any host, like Railway', 'adk deploy: Cloud Run or Vertex AI Agent Engine', 'm'],
+  ['RAG', '@mastra/rag: chunking, embeddings, vector stores', 'Vertex AI Search and RAG Engine tools', 0],
+  ['MCP', '@mastra/mcp: client and server', 'MCP toolset built in', 0],
+  ['Voice', 'Voice packages, including Sarvam', 'Gemini Live (Gemini only)', 'm'],
+  ['Other languages', 'TypeScript only', 'Python, Java, Go and TypeScript', 'g'],
+];
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const KW = new Set(['import', 'from', 'export', 'const', 'let', 'await', 'async', 'new', 'return', 'for', 'of', 'if', 'continue', 'type', 'as', 'function', 'true', 'false']);
+const paint = src => src.replace(/(\/\/[^\n]*)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|\b([A-Za-z_]\w*)\b(?=\s*\()|\b([A-Za-z_]\w*)\b|([^'"`/\w]+|\/)/g, (m, c, s, fn, w, rest) =>
+  c ? `<span class="c">${esc(c)}</span>` : s ? `<span class="s">${esc(s)}</span>` : fn ? (KW.has(fn) ? `<span class="k">${fn}</span>` : `<span class="f">${fn}</span>`) : w ? (KW.has(w) ? `<span class="k">${w}</span>` : w) : esc(rest));
+const src = (side, id) => document.getElementById(`${side}-${id}`)?.textContent.replace(/^\n/, '') ?? '';
+const lines = t => t.split('\n').filter(l => l.trim() && !l.trim().startsWith('//')).length;
+const rail = document.getElementById('rail'), panes = document.getElementById('panes');
+rail.innerHTML = STEPS.map((s, i) => `<button type="button" role="tab" id="t-${s.id}" aria-selected="false" data-i="${i}">${esc(s.name)}</button>`).join('');
+function show(i, focus) {
+  const s = STEPS[i];
+  for (const b of rail.children) b.setAttribute('aria-selected', String(b.dataset.i == i));
+  const btn = rail.children[i];
+  if (focus) btn.focus();
+  btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const [mr, lr] = s.run ? s.run.split('|') : [];
+  document.getElementById('about').innerHTML = `<p><b>What it shows.</b> ${esc(s.what)}</p><p><b>The difference.</b> ${esc(s.diff)}${s.run ? `</p><div class="cmd"><code>npm run ${mr}</code><code>npm run ${lr}</code></div>` : '</p>'}`;
+  panes.classList.add('swap');
+  for (const side of ['m', 'g']) {
+    const t = src(side, s.id);
+    document.getElementById(`${side}c`).innerHTML = paint(t);
+    document.getElementById(`${side}f`).textContent = `src/${side === 'm' ? 'mastra' : 'adk'}/${s.file}`;
+    document.getElementById(`${side}n`).textContent = `${lines(t)} lines of code`;
+  }
+  requestAnimationFrame(() => panes.classList.remove('swap'));
+  try { history.replaceState(null, '', `#${s.id}`); } catch (e) {}
+}
+rail.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(+b.dataset.i); });
+rail.addEventListener('keydown', e => {
+  const cur = STEPS.findIndex((s, i) => rail.children[i].getAttribute('aria-selected') === 'true');
+  if (e.key === 'ArrowRight') { e.preventDefault(); show((cur + 1) % STEPS.length, true); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); show((cur - 1 + STEPS.length) % STEPS.length, true); }
+});
+panes.addEventListener('click', async e => {
+  const b = e.target.closest('.copy'); if (!b) return;
+  try { await navigator.clipboard.writeText(document.getElementById(`${b.dataset.side}c`).textContent); b.textContent = 'Copied'; }
+  catch (err) { b.textContent = 'Select and copy'; }
+  setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+});
+document.getElementById('feat').innerHTML = FEAT.map(([f, m, l, w]) =>
+  `<tr><td>${esc(f)}</td><td>${esc(m)}</td><td>${esc(l)}</td><td class="win ${w ? 'm' : 'same'}">${w ? `<span class="dot"></span>${w === 'm' ? 'Mastra' : 'Google ADK'}` : 'Same'}</td></tr>`).join('');
+const start = () => { const i = STEPS.findIndex(s => `#${s.id}` === location.hash); show(i < 0 ? 2 : i); };
+window.addEventListener('hashchange', start);
+start();
+}
+</script>
+</body>
+</html>

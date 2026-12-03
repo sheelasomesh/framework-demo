@@ -1,0 +1,46 @@
+{
+  "name": "framework-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Same Milk Order Assistant built twice: Mastra vs Google ADK (TypeScript), step by step",
+  "type": "module",
+  "scripts": {
+    "m1": "node --env-file-if-exists=.env src/mastra/1-agent.ts",
+    "m2": "node --env-file-if-exists=.env src/mastra/2-memory.ts",
+    "m3": "node --env-file-if-exists=.env src/mastra/3-stream.ts",
+    "m4": "node --env-file-if-exists=.env src/mastra/4-structured.ts",
+    "m5": "node --env-file-if-exists=.env src/mastra/5-confirm.ts",
+    "m6": "node --env-file-if-exists=.env src/mastra/6-workflow.ts",
+    "m7": "node --env-file-if-exists=.env src/mastra/7-team.ts",
+    "g1": "node --env-file-if-exists=.env src/adk/1-agent.ts",
+    "g2": "node --env-file-if-exists=.env src/adk/2-memory.ts",
+    "g3": "node --env-file-if-exists=.env src/adk/3-stream.ts",
+    "g4": "node --env-file-if-exists=.env src/adk/4-structured.ts",
+    "g5": "node --env-file-if-exists=.env src/adk/5-confirm.ts",
+    "g6": "node --env-file-if-exists=.env src/adk/6-workflow.ts",
+    "g7": "node --env-file-if-exists=.env src/adk/7-team.ts",
+    "compare": "node --env-file-if-exists=.env src/compare.ts",
+    "all": "node --env-file-if-exists=.env src/run.ts online",
+    "offline": "node src/run.ts offline",
+    "fake-llm": "node src/shared/fake-llm.ts",
+    "studio": "mastra dev --dir src/mastra",
+    "adk-web": "node --env-file-if-exists=.env node_modules/@google/adk-devtools/dist/esm/cli_entrypoint.js web src/adk/web.ts",
+    "test": "vitest run --testTimeout=60000",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.98",
+    "@google/adk": "^2.5.0",
+    "@mastra/core": "^1.87.0",
+    "@mastra/libsql": "^1.33.0",
+    "@mastra/memory": "^1.42.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@google/adk-devtools": "^2.5.0",
+    "@types/node": "^26.6.11",
+    "mastra": "^1.41.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
